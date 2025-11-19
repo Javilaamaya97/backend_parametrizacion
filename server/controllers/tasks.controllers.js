@@ -1,71 +1,63 @@
 import { pool } from "../db.js";
 
+// Obtener todas las tareas
 export const getTasks = async (req, res) => {
   try {
-    const [result] = await pool.query(
-      "SELECT * FROM tasks ORDER BY createAt ASC"
-    );
-    res.json(result);
-  } catch (error) {
-    return res.status(500).json({ message: error.message });
+    const [rows] = await pool.query("SELECT * FROM tasks");
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al obtener tareas" });
   }
 };
 
+// Obtener una tarea por id
 export const getTask = async (req, res) => {
+  const { id } = req.params;
   try {
-    const [result] = await pool.query("SELECT * FROM tasks WHERE id = ?", [
-      req.params.id,
-    ]);
-
-    if (result.length === 0)
-      return res.status(404).json({ message: "Task not found" });
-
-    res.json(result[0]);
-  } catch (error) {
-    return res.status(500).json({ message: error.message });
+    const [rows] = await pool.query("SELECT * FROM tasks WHERE id = ?", [id]);
+    if (rows.length === 0) return res.status(404).json({ error: "Tarea no encontrada" });
+    res.json(rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al obtener tarea" });
   }
 };
 
+// Crear una tarea
 export const createTask = async (req, res) => {
+  const { title, description } = req.body;
   try {
-    const { title, description } = req.body;
-    const [result] = await pool.query(
-      "INSERT INTO tasks(title, description) VALUES (?, ?)",
-      [title, description]
-    );
-    res.json({
-      id: result.insertId,
-      title,
-      description,
-    });
-  } catch (error) {
-    return res.status(500).json({ message: error.message });
+    const [result] = await pool.query("INSERT INTO tasks (title, description) VALUES (?, ?)", [title, description]);
+    res.json({ id: result.insertId, title, description });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al crear tarea" });
   }
 };
 
+// Actualizar tarea
 export const updateTask = async (req, res) => {
+  const { id } = req.params;
+  const { title, description } = req.body;
   try {
-    const result = await pool.query("UPDATE tasks SET ? WHERE id = ?", [
-      req.body,
-      req.params.id,
-    ]);
-    res.json(result);
-  } catch (error) {
-    return res.status(500).json({ message: error.message });
+    await pool.query("UPDATE tasks SET title = ?, description = ? WHERE id = ?", [title, description, id]);
+    res.json({ id, title, description });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al actualizar tarea" });
   }
 };
 
+// Eliminar tarea
 export const deleteTask = async (req, res) => {
+  const { id } = req.params;
   try {
-    const [result] = await pool.query("DELETE FROM tasks WHERE id = ?", [
-      req.params.id,
-    ]);
-
-    if (result.affectedRows === 0)
-      return res.status(404).json({ message: "Task not found" });
-
-    return res.sendStatus(204);
-  } catch (error) {
-    return res.status(500).json({ message: error.message });
+    await pool.query("DELETE FROM tasks WHERE id = ?", [id]);
+    res.json({ message: "Tarea eliminada" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al eliminar tarea" });
   }
 };
+
